@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileTU - Nền tảng chia sẻ tài liệu FTU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --primary: #4f46e5; /* Màu xanh nước biển nguyên bản của nhóm */
+            --primary-light: #e0e7ff;
+            --secondary: #10b981; 
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- SIDEBAR NAVIGATION --- */
+        aside {
+            width: 260px;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 2.5rem;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-links li a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.8rem 1rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            border-radius: var(--radius);
+            transition: all 0.2s;
+        }
+
+        .nav-links li a:hover, .nav-links li.active a {
+            color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        /* --- MAIN CONTENT AREA --- */
+        main {
+            margin-left: 260px;
+            flex-grow: 1;
+            padding: 2rem 3rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--card-bg);
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .points-indicator {
+            background: #fef3c7;
+            color: #d97706;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* --- VIEWS CONTROL --- */
+        .view { display: none; }
+        .view.active { display: block; }
+        h2 { margin-bottom: 1.5rem; font-weight: 600; }
+        
+        /* Search & Filters */
+        .search-wrapper {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .search-box {
+            position: relative;
+            flex-grow: 1;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.8rem 1rem 0.8rem 2.8rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .filter-select {
+            padding: 0.8rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card-bg);
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Hero banner */
+        .hero-banner {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            margin-bottom: 2rem;
+        }
+
+        /* Cards Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .card:hover { transform: translateY(-2px); }
+        
+        .badge-tier {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-tier.private { background: #fee2e2; color: #ef4444; }
+        .badge-tier.public { background: #d1fae5; color: #065f46; }
+
+        .meta-info {
+            display: flex;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin: 0.8rem 0;
+            flex-wrap: wrap;
+        }
+
+        .meta-info span {
+            background: var(--bg-color);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .rating { color: #f59e0b; font-weight: 600; font-size: 0.9rem; }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+            margin-top: 1rem;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background: #4338ca; }
+
+        /* --- KỸ THUẬT LẬP TRÌNH: SECURE VIEWER SCREEN --- */
+        .doc-viewer-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        /* Khung hiển thị PDF Online được bảo mật nghiêm ngặt */
+        .secure-container-box {
+            background: #cbd5e1;
+            border-radius: var(--radius);
+            height: 500px;
+            position: relative;
+            overflow-y: auto;
+            border: 2px solid #94a3b8;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            
+            /* CSS ANTI-COPY: Chặn bôi đen quét văn bản */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Giả lập các trang tài liệu PDF thực tế */
+        .pdf-page-mockup {
+            background: #ffffff;
+            width: 90%;
+            min-height: 400px;
+            margin: 1.5rem auto;
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            border-radius: 4px;
+            position: relative;
+            color: #334155;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* KỸ THUẬT LẬP TRÌNH: DYNAMIC WATERMARK OVERLAY */
+        .watermark-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Tránh cản trở cuộn chuột */
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .watermark-text {
+            position: absolute;
+            color: rgba(226, 232, 240, 0.85); /* Trông mờ ẩn dưới text chính */
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.03);
+            font-size: 1.4rem;
+            font-weight: 700;
+            white-space: nowrap;
+            letter-spacing: 2px;
+            transform: rotate(-25deg);
+        }
+
+        .comment-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .comment-list {
+            list-style: none;
+            margin-top: 1rem;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .comment-item {
+            padding: 0.8rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        .comment-author { font-weight: 600; color: var(--primary); margin-bottom: 2px;}
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            outline: none;
+        }
+
+        /* Profile Area */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .avatar {
+            width: 90px;
+            height: 90px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="logo">
+            <i class="fa-solid fa-graduation-cap"></i> FileTU
+        </div>
+        <ul class="nav-links">
+            <li id="menu-home" class="active"><a href="#" onclick="switchView('home')"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+            <li id="menu-search"><a href="#" onclick="switchView('search')"><i class="fa-solid fa-magnifying-glass"></i> Tìm tài liệu</a></li>
+            <li id="menu-upload"><a href="#" onclick="switchView('upload')"><i class="fa-solid fa-cloud-arrow-up"></i> Đăng tài liệu</a></li>
+            <li id="menu-profile"><a href="#" onclick="switchView('profile')"><i class="fa-solid fa-user"></i> Trang cá nhân</a></li>
+        </ul>
+    </aside>
+
+    <main>
+        <header>
+            <div class="welcome-text">
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Hệ thống học tập bảo mật FTU</p>
+                <h3 style="font-weight: 600;">Xin chào, Dương Quang Huy!</h3>
+            </div>
+            <div class="user-badge">
+                <span class="points-indicator">
+                    <i class="fa-solid fa-coins"></i> <span id="global-points">100</span> Điểm
+                </span>
+            </div>
+        </header>
+
+        <section id="view-home" class="view active">
+            <div class="hero-banner">
+                <h1 style="margin-bottom: 0.5rem; font-weight: 700;">Học thông minh hơn – Không học trong hoang mang!</h1>
+                <p style="opacity: 0.9;">Hệ thống mã hóa và phân phối tài liệu độc quyền theo mã định danh của từng sinh viên Đại học Ngoại thương.</p>
+            </div>
+            <h2>Tài liệu nổi bật tuần này</h2>
+            <div class="grid" id="trending-docs"></div>
+        </section>
+
+        <section id="view-search" class="view">
+            <h2>Tìm kiếm tài liệu thông minh</h2>
+            <div class="search-wrapper">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="search-input" placeholder="Nhập tên môn học, từ khóa hoặc tên giảng viên..." oninput="filterDocuments()">
+                </div>
+                <select id="filter-type" class="filter-select" onchange="filterDocuments()">
+                    <option value="all">Tất cả loại tài liệu</option>
+                    <option value="slide">Slide bài giảng</option>
+                    <option value="mock">Đề thi thử (Mock test)</option>
+                    <option value="note">Tóm tắt/Note kiến thức</option>
+                </select>
+            </div>
+            <div class="grid" id="search-results-grid"></div>
+        </section>
+
+        <section id="view-details" class="view">
+            <div style="margin-bottom: 1rem;">
+                <a href="#" onclick="switchView('search')" style="color: var(--primary); text-decoration: none; font-weight: 500;"><i class="fa-solid fa-arrow-left"></i> Quay lại tìm kiếm</a>
+            </div>
+            <h2 id="view-title">Tên tài liệu</h2>
+            
+            <div class="doc-viewer-container">
+                <div>
+                    <div class="secure-container-box" id="secure-pdf-viewer">
+                        <div class="watermark-overlay" id="watermark-layer"></div>
+                        
+                        <div class="pdf-page-mockup">
+                            <h3 style="margin-bottom: 1rem; color: var(--primary);">Chương 2: Tiến trình Tư duy Thiết kế (Design Thinking Process)</h3>
+                            <p style="margin-bottom: 1rem;">Theo mô hình tiêu chuẩn của Hasso Plattner Institute thuộc Đại học Stanford, quy trình áp dụng bao gồm 5 bước cốt lõi tuần tự: Đồng cảm (Empathize), Xác định vấn đề (Define), Sáng tạo giải pháp (Ideate), Xây dựng mẫu thử (Prototype), và Kiểm thử (Testing).</p>
+                            <p>Mục tiêu then chốt của giai đoạn Thấu cảm (Empathize) là loại bỏ các định kiến cá nhân mang tính chủ quan của người thiết kế, thay vào đó đi sâu trực tiếp vào bối cảnh sống, hành vi biểu hiện và tâm lý ẩn sâu bên trong của đối tượng khách hàng mục tiêu để tìm ra pain point thực sự.</p>
+                        </div>
+                        
+                        <div class="pdf-page-mockup">
+                            <h3 style="margin-bottom: 1rem; color: var(--primary);">Chương 3: Phương pháp Town-Watching và Phỏng vấn chuyên sâu</h3>
+                            <p style="margin-bottom: 1rem;">Hoạt động Town-watching cho phép các nhóm nghiên cứu quan sát hành vi tự nhiên của sinh viên khi tìm kiếm học liệu trên Messenger, Google Drive công cộng hay các hội nhóm Facebook mà không có sự định hướng trước.</p>
+                            <p>Kỹ thuật truy vấn năm lần câu hỏi tại sao (5 Whys) đóng vai trò bóc tách tầng thấu cảm thứ hai, giải thích tại sao sinh viên có tâm lý e ngại khi đóng góp tài liệu lên hệ thống mở vì lo ngại rò rỉ tác quyền hoặc bị người khác lợi dụng trục lợi thương mại.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="comment-section">
+                    <h4 style="margin-bottom: 1rem;"><i class="fa-regular fa-comments"></i> Đánh giá từ Peer-review</h4>
+                    <div class="form-group">
+                        <select id="rating-score" class="filter-select" style="width: 100%; margin-bottom: 0.5rem;">
+                            <option value="5">⭐⭐⭐⭐• Đánh giá 5 Sao (+5 Điểm)</option>
+                            <option value="4">⭐⭐⭐⭐ Đánh giá 4 Sao (+5 Điểm)</option>
+                        </select>
+                        <textarea id="comment-input" rows="3" placeholder="Để lại nhận xét hoặc feedback chi tiết (+10 điểm)..." style="width: 100%; padding: 0.5rem; border-radius: 8px; border:1px solid var(--border); outline:none; font-size: 0.9rem;"></textarea>
+                        <button class="btn" style="margin-top: 0.5rem;" onclick="addComment()">Gửi phản hồi đóng góp</button>
+                    </div>
+                    <ul class="comment-list" id="comments-box"></ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-upload" class="view">
+            <h2>Đóng góp tài liệu mới lên hệ thống</h2>
+            <div class="hero-banner" style="background: linear-gradient(135deg, #10b981, #059669); margin-bottom: 1.5rem;">
+                <p style="font-weight: 500;"><i class="fa-solid fa-circle-info"></i> Quy chế đóng góp: Mỗi lượt đăng tải tài liệu chất lượng được duyệt, bạn sẽ nhận ngay <strong>+10 điểm hệ thống</strong> vào tài khoản.</p>
+            </div>
+            <div style="background: white; border: 1px solid var(--border); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow); max-width: 700px;">
+                <div class="form-group">
+                    <label>Tên tài liệu học tập *</label>
+                    <input type="text" id="upload-name" placeholder="Ví dụ: Đề cương chi tiết Tư duy Thiết kế - Kỳ 1 2025">
+                </div>
+                <div class="form-group">
+                    <label>Môn học (Course) *</label>
+                    <input type="text" id="upload-subject" placeholder="Ví dụ: Tư duy thiết kế (PPHE107)">
+                </div>
+                <div class="form-group">
+                    <label>Giảng viên phụ trách (Instructor) *</label>
+                    <input type="text" id="upload-teacher" placeholder="Ví dụ: TS. Phạm Thị Mỹ Dung">
+                </div>
+                <div class="form-group">
+                    <label>Phân loại học liệu *</label>
+                    <select id="upload-type">
+                        <option value="slide">Slide bài giảng</option>
+                        <option value="mock">Đề thi thử (Mock test)</option>
+                        <option value="note">Tóm tắt/Note kiến thức</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Chế độ phân phối tài liệu</label>
+                    <select id="upload-tier">
+                        <option value="private">Private (Khóa bằng 50 điểm - Khuyên dùng để nhận hoa hồng đóng góp)</option>
+                        <option value="public">Public (Miễn phí truy cập cho toàn trường)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Chọn file đính kèm (PDF, DOCX, PPTX) *</label>
+                    <input type="file" id="upload-file" style="border: 1px dashed var(--primary); padding: 1.5rem; text-align: center; cursor: pointer;">
+                </div>
+                <button class="btn" style="width: auto; padding: 0.8rem 2.5rem;" onclick="handleUploadSubmit()">Đăng tải & Duyệt ngay</button>
+            </div>
+        </section>
+
+        <section id="view-profile" class="view">
+            <h2>Hồ sơ học thuật cá nhân</h2>
+            <div class="profile-header">
+                <div class="avatar"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div>
+                    <h2 style="margin-bottom: 0.2rem;">Dương Quang Huy</h2>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 0.3rem;"><i class="fa-solid fa-id-card"></i> MSV định danh: 2312150110</p>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-regular fa-envelope"></i> Email trường: huy.dq.k63@ftu.edu.vn</p>
+                    <div style="display: flex; gap: 15px; font-size: 0.85rem; font-weight: 500;">
+                        <span><strong style="color: var(--primary);" id="profile-uploads-count">2</strong> Đóng góp</span>
+                        <span><strong style="color: var(--secondary);">4.9 ⭐</strong> Uy tín cộng đồng</span>
+                    </div>
+                </div>
+            </div>
+            <h3>Lịch sử học liệu của bạn</h3>
+            <div class="grid" id="my-contributions-grid" style="margin-top: 1rem;"></div>
+        </section>
+    </main>
+
+    <script>
+        let userPoints = 100;
+        let currentDocId = null;
+        
+        // Giả lập thông tin định danh của người dùng hiện tại để phục vụ tính năng chèn Watermark truy vết bảo mật
+        const currentStudentInfo = { msv: "2312150110", email: "huy.dq.k63@ftu.edu.vn" };
+
+        let documents = [
+            { id: 1, title: "Slide Bài giảng Tư Thiết Kế Độc Quyền - Toàn tập", subject: "Tư duy thiết kế", teacher: "TS. Pham Thi My Dung", type: "slide", tier: "private", rating: 4.9, year: "2025-2026", cost: 50, uploader: "Trang Linh", unlocked: false },
+            { id: 2, title: "Đề thi thử Giữa kỳ Kinh tế Vĩ mô (Có đáp án)", subject: "Kinh tế vĩ mô", teacher: "Thầy Phạm Xuân Trường", type: "mock", tier: "private", rating: 4.8, year: "2024-2025", cost: 50, uploader: "Minh Hạnh", unlocked: false },
+            { id: 3, title: "Tóm tắt công thức toán Kinh tế lượng dễ nhớ", subject: "Kinh tế lượng", teacher: "Cô Nguyễn Thúy Quỳnh", type: "note", tier: "public", rating: 4.6, year: "2025", cost: 0, uploader: "Hoàng Nam", unlocked: true },
+            { id: 4, title: "Mock test cuối kì môn Kinh tế quốc tế", subject: "Kinh tế quốc tế", teacher: "Thầy Nguyễn Văn A", type: "mock", tier: "private", rating: 4.9, year: "2024", cost: 50, uploader: "Tú Uyên", unlocked: false }
+        ];
+
+        let commentsData = {
+            1: [
+                { author: "Nam Tạ", text: "Tài liệu bám sát slide trên lớp của cô Dung lắm luôn, hệ thống hóa dễ ôn!", rating: 5 },
+                { author: "Thảo Phương", text: "Cứu cánh mùa thi cuối kỳ, tài liệu chất lượng.", rating: 5 }
+            ],
+            2: [{ author: "Anh Tuấn", text: "Form đề rất sát với cấu trúc sảnh A.", rating: 4 }]
+        };
+
+        // --- CHUYỂN TAB / VIEW ---
+        function switchView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-links li').forEach(l => l.classList.remove('active'));
+            
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            const menuLi = document.getElementById(`menu-${viewName}`);
+            if(menuLi) menuLi.classList.add('active');
+
+            if(viewName === 'home') renderTrending();
+            if(viewName === 'search') renderSearchResults(documents);
+            if(viewName === 'profile') renderMyContributions();
+        }
+
+        function renderTrending() {
+            const container = document.getElementById('trending-docs');
+            container.innerHTML = '';
+            documents.slice(0, 3).forEach(doc => {
+                container.appendChild(createCard(doc));
+            });
+        }
+
+        function createCard(doc) {
+            const div = document.createElement('div');
+            div.className = 'card';
+            
+            let actionBtnText = doc.unlocked || doc.cost === 0 ? "Xem ngay (Đã mở khóa)" : `<i class="fa-solid fa-lock"></i> Mở khóa (${doc.cost} Điểm)`;
+            if (doc.uploader === "Dương Quang Huy") actionBtnText = "Xem tài liệu của bạn";
+
+            div.innerHTML = `
+                <span class="badge-tier ${doc.tier}">${doc.tier.toUpperCase()}</span>
+                <h4 style="font-weight:600; margin-bottom:0.5rem; padding-right:50px;">${doc.title}</h4>
+                <div class="meta-info">
+                    <span><i class="fa-solid fa-book"></i> ${doc.subject}</span>
+                    <span><i class="fa-solid fa-chalkboard-user"></i> ${doc.teacher}</span>
+                    <span><i class="fa-regular fa-calendar"></i> Kỳ: ${doc.year}</span>
+                    <span>Người đăng: ${doc.uploader}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="rating">⭐ ${doc.rating}</span>
+                </div>
+                <button class="btn" onclick="openDocument(${doc.id})">${actionBtnText}</button>
+            `;
+            return div;
+        }
+
+        // KỸ THUẬT LẬP TRÌNH LOGIC: KINH TẾ ĐIỂM SỐ & LOCK FILE
+        function openDocument(id) {
+            const doc = documents.find(d => d.id === id);
+            currentDocId = id;
+
+            if (doc.uploader === "Dương Quang Huy" || doc.cost === 0 || doc.unlocked) {
+                proceedToView(doc);
+            } else {
+                if (userPoints >= doc.cost) {
+                    if (confirm(`Hệ thống sẽ trừ ${doc.cost} điểm của bạn để cấp quyền mở khóa xem tài liệu Online?`)) {
+                        userPoints -= doc.cost;
+                        doc.unlocked = true;
+                        updatePointsUI();
+                        proceedToView(doc);
+                    }
+                } else {
+                    alert(`Số dư tín dụng không đủ! Bạn cần ${doc.cost} điểm để mở khóa file Private này. Hãy upload tài liệu đóng góp để kiếm điểm.`);
+                }
+            }
+        }
+
+        function proceedToView(doc) {
+            switchView('details');
+            document.getElementById('view-title').innerText = doc.title;
+            
+            // KỸ THUẬT LẬP TRÌNH DOM: DYNAMICALLY GENERATE PERSONALIZED WATERMARKS
+            // Cơ chế này lấy thông tin của người đang xem để chèn watermark chéo ngẫu nhiên, phục vụ việc truy vết rò rỉ hình ảnh học liệu
+            const watermarkLayer = document.getElementById('watermark-layer');
+            watermarkLayer.innerHTML = ''; // Reset layer cũ
+            
+            const txt = `${currentStudentInfo.msv} - ${currentStudentInfo.email}`;
+            const positions = [
+                { top: '10%', left: '5%' },
+                { top: '35%', left: '35%' },
+                { top: '55%', left: '15%' },
+                { top: '80%', left: '40%' }
+            ];
+            
+            positions.forEach(pos => {
+                const el = document.createElement('div');
+                el.className = 'watermark-text';
+                el.style.top = pos.top;
+                el.style.left = pos.left;
+                el.innerText = txt;
+                watermarkLayer.appendChild(el);
+            });
+
+            // Tải danh sách comments
+            const commentsBox = document.getElementById('comments-box');
+            commentsBox.innerHTML = '';
+            const list = commentsData[doc.id] || [];
+            list.forEach(c => {
+                const li = document.createElement('li');
+                li.className = 'comment-item';
+                li.innerHTML = `<div class="comment-author">${c.author} (Đánh giá: ${c.rating}⭐)</div><div>${c.text}</div>`;
+                commentsBox.appendChild(li);
+            });
+        }
+
+        function addComment() {
+            const text = document.getElementById('comment-input').value.trim();
+            const ratingScore = parseInt(document.getElementById('rating-score').value);
+            if(!text) { alert("Vui lòng điền nội dung nhận xét!"); return; }
+
+            if(!commentsData[currentDocId]) commentsData[currentDocId] = [];
+            commentsData[currentDocId].push({ author: "Dương Quang Huy", text: text, rating: ratingScore });
+            
+            userPoints += 15; 
+            updatePointsUI();
+            
+            alert("Hệ thống đã phê duyệt review. Bạn được cộng +15 điểm thưởng tích lũy.");
+            document.getElementById('comment-input').value = '';
+            
+            const doc = documents.find(d => d.id === currentDocId);
+            proceedToView(doc);
+        }
+
+        // --- TÌM KIẾM VÀ LỌC DATA ---
+        function renderSearchResults(docsList) {
+            const grid = document.getElementById('search-results-grid');
+            grid.innerHTML = '';
+            if(docsList.length === 0) {
+                grid.innerHTML = `<p style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding: 2rem;">Không tìm thấy học liệu khớp với từ khóa.</p>`;
+                return;
+            }
+            docsList.forEach(doc => grid.appendChild(createCard(doc)));
+        }
+
+        function filterDocuments() {
+            const keyword = document.getElementById('search-input').value.toLowerCase();
+            const typeFilter = document.getElementById('filter-type').value;
+
+            const filtered = documents.filter(doc => {
+                const matchesKeyword = doc.title.toLowerCase().includes(keyword) || 
+                                       doc.subject.toLowerCase().includes(keyword) || 
+                                       doc.teacher.toLowerCase().includes(keyword);
+                const matchesType = (typeFilter === 'all') || (doc.type === typeFilter);
+                return matchesKeyword && matchesType;
+            });
+            renderSearchResults(filtered);
+        }
+
+        function handleUploadSubmit() {
+            const title = document.getElementById('upload-name').value.trim();
+            const subject = document.getElementById('upload-subject').value.trim();
+            const teacher = document.getElementById('upload-teacher').value.trim();
+            const type = document.getElementById('upload-type').value;
+            const tier = document.getElementById('upload-tier').value;
+            const fileInput = document.getElementById('upload-file');
+
+            if(!title || !subject || !teacher || !fileInput.files[0]) {
+                alert("Vui lòng điền đầy đủ các trường bắt buộc!");
+                return;
+            }
+
+            const newDoc = {
+                id: documents.length + 1,
+                title: title,
+                subject: subject,
+                teacher: teacher,
+                type: type,
+                tier: tier,
+                rating: 5.0,
+                year: "2025-2026",
+                cost: tier === 'private' ? 50 : 0,
+                uploader: "Dương Quang Huy",
+                unlocked: true
+            };
+
+            documents.unshift(newDoc); 
+            userPoints += 10; 
+            updatePointsUI();
+
+            alert("Đăng tải học liệu thành công! Bạn nhận được +10 Điểm đóng góp.");
+            document.getElementById('upload-name').value = '';
+            document.getElementById('upload-subject').value = '';
+            document.getElementById('upload-teacher').value = '';
+            
+            switchView('profile'); 
+        }
+
+        function renderMyContributions() {
+            const container = document.getElementById('my-contributions-grid');
+            container.innerHTML = '';
+            const myDocs = documents.filter(d => d.uploader === "Dương Quang Huy");
+            document.getElementById('profile-uploads-count').innerText = myDocs.length;
+            
+            if(myDocs.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted);">Bạn chưa đóng góp tài liệu nào.</p>`;
+                return;
+            }
+            myDocs.forEach(doc => container.appendChild(createCard(doc)));
+        }
+
+        function updatePointsUI() {
+            document.getElementById('global-points').innerText = userPoints;
+        }
+
+        // --- KỸ THUẬT LẬP TRÌNH: BẢO MẬT & CHẶN EVENT TRÌNH DUYỆT (ANTI-COPY/ANTI-LEAK) ---
+        
+        // 1. Chặn click chuột phải trên toàn bộ khung xem tài liệu để tránh inspect/save ảnh
+        const viewerBox = document.getElementById('secure-pdf-viewer');
+        viewerBox.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            alert("Bảo mật hệ thống: Chức năng click chuột phải bị vô hiệu hóa tại khung xem tài liệu!");
+        });
+
+        // 2. Chặn phím tắt sao chép nội dung văn bản (Ctrl + C) hoặc xem mã nguồn (Ctrl + U)
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey && e.key === 'c') || (e.ctrlKey && e.key === 'u')) {
+                e.preventDefault();
+                alert("Bảo mật hệ thống: Không cho phép sao chép nội dung hoặc mã nguồn trang web!");
+            }
+        });
+
+        // 3. Chặn phím PrintScreen để xóa nội dung bộ nhớ đệm Clipboard ngay lập tức
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'PrintScreen') {
+                navigator.clipboard.writeText('');
+                alert('Phát hiện hành vi chụp màn hình! Bộ nhớ tạm đã bị xóa để bảo vệ tác quyền bài giảng.');
+            }
+        });
+
+        // Chạy ứng dụng lần đầu
+        renderTrending();
+    </script>
+</body>
+</html>
